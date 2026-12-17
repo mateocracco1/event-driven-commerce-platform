@@ -19,6 +19,18 @@ public class MercadoPagoPreferenceService {
     @Value("${mercadopago.webhook-url}")
     private String webhookUrl;
 
+    @Value("${mercadopago.back-urls.success}")
+    private String backUrlSuccess;
+
+    @Value("${mercadopago.back-urls.pending}")
+    private String backUrlPending;
+
+    @Value("${mercadopago.back-urls.failure}")
+    private String backUrlFailure;
+
+    @Value("${mercadopago.auto-return:}")
+    private String autoReturn;
+
     public String createPaymentPreference(Order order) {
         PreferenceClient client = new PreferenceClient();
 
@@ -33,24 +45,28 @@ public class MercadoPagoPreferenceService {
                 .toList();
 
         PreferenceBackUrlsRequest backUrls = PreferenceBackUrlsRequest.builder()
-                .success("https://localhost:4200/checkout/success")
-                .pending("https://localhost:4200/checkout/pending")
-                .failure("https://localhost:4200/checkout/failure")
+                .success(backUrlSuccess)
+                .pending(backUrlPending)
+                .failure(backUrlFailure)
                 .build();
 
-        PreferenceRequest preferenceRequest = PreferenceRequest.builder()
+        PreferenceRequest.PreferenceRequestBuilder builder = PreferenceRequest.builder()
                 .items(items)
                 .externalReference(order.getId().toString())
                 .notificationUrl(webhookUrl)
-                .backUrls(backUrls)
-                .autoReturn("approved")
-                .build();
+                .backUrls(backUrls);
+
+        if (autoReturn != null && !autoReturn.isBlank()) {
+            builder.autoReturn(autoReturn);
+        }
+
+        PreferenceRequest preferenceRequest = builder.build();
 
         try {
             Preference preference = client.create(preferenceRequest);
 
             // Retorna init_point (o sandboxInitPoint si estás en pruebas)
-            return preference.getSandboxInitPoint();
+            return preference.getInitPoint();
         } catch (MPException | MPApiException e) {
             System.out.println("ERROR DE MERCADO PAGO: " + e.getMessage());
             if (e instanceof MPApiException) {

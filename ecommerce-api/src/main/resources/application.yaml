@@ -35,6 +35,11 @@ spring:
 mercadopago:
   access-token: ${MP_ACCESS_TOKEN}
   webhook-url: ${MP_WEBHOOK_URL}
+  back-urls:
+    success: ${MP_BACK_URL_SUCCESS:https://localhost:4200/checkout/success}
+    pending: ${MP_BACK_URL_PENDING:https://localhost:4200/checkout/pending}
+    failure: ${MP_BACK_URL_FAILURE:https://localhost:4200/checkout/failure}
+  auto-return: ${MP_AUTO_RETURN:}
 
 ecommerce:
   app:
