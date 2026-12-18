@@ -43,6 +43,7 @@ export class ProductFormComponent implements OnInit {
       price: [0, [Validators.required, Validators.min(0.01)]],
       stock: [0, [Validators.required, Validators.min(0)]],
       minStock: [5, [Validators.required, Validators.min(0)]], // 
+      imageUrl: [''], // Opcional: si queda vacío, el front usa la imagen por defecto
       categoryId: ['', [Validators.required]]
     });
   }

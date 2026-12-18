@@ -54,6 +54,12 @@ export class CartDrawerComponent {
     }
   }
 
+  // Fallback de imagen rota
+  onImageError(event: Event): void {
+    (event.target as HTMLImageElement).src =
+      'https://material.angular.io/assets/img/examples/shiba2.jpg';
+  }
+
   checkout(): void {
     const items = this.cartService.items();
     if (items.length === 0) return;

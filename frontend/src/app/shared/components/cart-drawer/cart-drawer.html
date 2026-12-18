@@ -22,7 +22,8 @@
       @for (item of cartService.items(); track item.product.id; let last = $last) {
       <mat-list-item class="cart-item">
         <img matListItemAvatar
-          [src]="item.product.imageUrl || 'https://material.angular.io/assets/img/examples/shiba2.jpg'" alt="...">
+          [src]="item.product.imageUrl || 'https://material.angular.io/assets/img/examples/shiba2.jpg'" alt="..."
+          (error)="onImageError($event)">
         <div matListItemTitle class="item-title">{{ item.product.name }}</div>
         <div matListItemLine class="item-details">
           <span class="price">$ {{ item.product.price | number:'1.2-2' }}</span>
