@@ -280,37 +280,96 @@ export class ReportsComponent implements OnInit {
     const imgData = canvas.toDataURL('image/png');
     const pdf = new jsPDF('p', 'mm', 'a4');
     const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
 
-    const margin = 10;
+    const margin = 12;
+    const footerH = 14;
+
+    // ── Encabezado ────────────────────────────────────────
+    const logoX = margin;
+    const logoY = 8;
     const logoW = 34;
     const logoH = 20;
-    const logoX = margin;
-    const logoY = 12;
+    const headerBottomY = logoY + 28;
 
     // Recuadro reservado para el logo de la empresa
-    pdf.setDrawColor(150, 150, 150);
-    pdf.setLineWidth(0.5);
+    pdf.setDrawColor(170, 170, 170);
+    pdf.setLineWidth(0.4);
     pdf.rect(logoX, logoY, logoW, logoH);
-    pdf.setFontSize(11);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(10);
     pdf.setTextColor(150, 150, 150);
     pdf.text('LOGO', logoX + logoW / 2, logoY + logoH / 2, { align: 'center', baseline: 'middle' });
 
     // Título y período/fecha a la derecha del logo
     const textX = logoX + logoW + 8;
+    pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(15);
-    pdf.setTextColor(0);
-    pdf.text('Informe Mensual de Ventas y Rendimiento', textX, logoY + 8, { align: 'left' });
+    pdf.setTextColor(44, 62, 80); // #2c3e50
+    pdf.text('Informe Mensual de Ventas y Rendimiento', textX, logoY + 9, { align: 'left' });
 
+    pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(10);
-    pdf.setTextColor(90);
-    pdf.text(this.subtitleText(), textX, logoY + 15, { align: 'left' });
+    pdf.setTextColor(120, 120, 120);
+    pdf.text(this.subtitleText(), textX, logoY + 16, { align: 'left' });
 
-    // Imagen del reporte debajo del encabezado
+    // Línea divisoria bajo el encabezado
+    pdf.setDrawColor(200, 200, 200);
+    pdf.setLineWidth(0.2);
+    pdf.line(margin, headerBottomY, pageWidth - margin, headerBottomY);
+
+    // ── Cuerpo (imagen) con soporte multi-página ──────────
+    const contentTop = headerBottomY + 6;
+    const contentBottom = pageHeight - footerH;
     const imgWidth = pageWidth - margin * 2;
     const imgHeight = (canvas.height * imgWidth) / canvas.width;
-    const imgY = logoY + logoH + 8;
 
-    pdf.addImage(imgData, 'PNG', margin, imgY, imgWidth, imgHeight);
+    let remainingH = imgHeight;
+    let sliceTopPx = 0;
+    let pageTopY = contentTop;
+
+    const addSlice = (yPx: number, hPx: number, yMm: number, hMm: number) => {
+      const slice = document.createElement('canvas');
+      slice.width = canvas.width;
+      slice.height = Math.ceil(hPx);
+      const ctx = slice.getContext('2d')!;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, slice.width, slice.height);
+      ctx.drawImage(canvas, 0, yPx, canvas.width, slice.height, 0, 0, canvas.width, slice.height);
+      pdf.addImage(slice.toDataURL('image/png'), 'PNG', margin, yMm, imgWidth, hMm);
+    };
+
+    while (remainingH > 0) {
+      const available = contentBottom - pageTopY;
+      const sliceHmm = Math.min(remainingH, available);
+      const slicePx = (sliceHmm / imgHeight) * canvas.height;
+      addSlice(sliceTopPx, slicePx, pageTopY, sliceHmm);
+
+      remainingH -= sliceHmm;
+      sliceTopPx += slicePx;
+
+      if (remainingH > 0) {
+        pdf.addPage();
+        pageTopY = margin;
+      }
+    }
+
+    // ── Pie de página en todas las páginas ────────────────
+    const totalPages = pdf.getNumberOfPages();
+    for (let i = 1; i <= totalPages; i++) {
+      pdf.setPage(i);
+      const footerLineY = pageHeight - footerH;
+      pdf.setDrawColor(200, 200, 200);
+      pdf.setLineWidth(0.2);
+      pdf.line(margin, footerLineY, pageWidth - margin, footerLineY);
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(8);
+      pdf.setTextColor(130, 130, 130);
+      pdf.text('Informe Mensual de Ventas', margin, footerLineY + 6, { align: 'left' });
+      pdf.text(`Página ${i} de ${totalPages}`, pageWidth - margin, footerLineY + 6, { align: 'right' });
+    }
+
     pdf.save(`informe-ventas-${this.year()}-${this.month()}.pdf`);
   }
 }
