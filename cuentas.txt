@@ -1,0 +1,6 @@
+admin@ecommerce.com   : admin123
+
+testv1@test 	      : 123456
+
+
+https://localhost:4200/
