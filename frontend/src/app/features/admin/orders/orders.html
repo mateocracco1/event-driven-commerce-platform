@@ -87,15 +87,15 @@
             <td class="actions">
               <select class="status-select"
                       [value]="order.status"
-                      (change)="updateStatus(order.id, $event)"
+                      (change)="updateStatus(order, $event)"
                       [disabled]="order.status === 'DELIVERED' || order.status === 'CANCELLED'">
 
-                <option value="PENDING_PAYMENT" [disabled]="order.status !== 'PENDING_PAYMENT'">Pendiente de Pago</option>
-                <option value="PAID" [disabled]="order.status !== 'PAID'">Pagado (Automático)</option>
+                <option value="PENDING_PAYMENT" [disabled]="!canSet(order.status, 'PENDING_PAYMENT')">Pendiente de Pago</option>
+                <option value="PAID" [disabled]="!canSet(order.status, 'PAID')">Pagado (Automático)</option>
 
-                <option value="PROCESSING">En Proceso (Preparando)</option>
-                <option value="DELIVERED">Enviado / Entregado</option>
-                <option value="CANCELLED">Cancelado</option>
+                <option value="PROCESSING" [disabled]="!canSet(order.status, 'PROCESSING')">En Proceso (Preparando)</option>
+                <option value="DELIVERED" [disabled]="!canSet(order.status, 'DELIVERED')">Enviado / Entregado</option>
+                <option value="CANCELLED" [disabled]="!canSet(order.status, 'CANCELLED')">Cancelado</option>
               </select>
             </td>
           </tr>

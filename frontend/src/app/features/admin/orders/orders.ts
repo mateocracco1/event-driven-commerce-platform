@@ -103,16 +103,45 @@ export class OrdersComponent implements OnInit {
     }
   }
 
-  updateStatus(orderId: number, event: Event) {
-    const selectElement = event.target as HTMLSelectElement;
-    const newStatus = selectElement.value;
+  // Transiciones permitidas, espejo de la máquina de estados del backend
+  allowedTargets(current: OrderStatus): OrderStatus[] {
+    switch (current) {
+      case 'PENDING_PAYMENT': return ['CANCELLED']; // PAID es automático
+      case 'PAID': return ['PROCESSING', 'CANCELLED'];
+      case 'PROCESSING': return ['DELIVERED', 'CANCELLED'];
+      case 'DELIVERED':
+      case 'CANCELLED': return []; // terminales
+      default: return [];
+    }
+  }
 
-    this.adminService.updateOrderStatus(orderId, newStatus).subscribe({
+  canSet(current: OrderStatus, target: OrderStatus): boolean {
+    return target === current || this.allowedTargets(current).includes(target);
+  }
+
+  updateStatus(order: Order, event: Event) {
+    const select = event.target as HTMLSelectElement;
+    const newStatus = select.value as OrderStatus;
+
+    if (!this.canSet(order.status, newStatus)) {
+      select.value = order.status;
+      return;
+    }
+
+    if (newStatus === 'CANCELLED' && !confirm('¿Confirmás cancelar esta orden? Esta acción no se puede deshacer.')) {
+      select.value = order.status;
+      return;
+    }
+
+    this.adminService.updateOrderStatus(order.id, newStatus).subscribe({
       next: () => {
         this.loadOrders();
         this.cdr.detectChanges();
       },
-      error: () => this.cdr.detectChanges()
+      error: () => {
+        select.value = order.status;
+        this.cdr.detectChanges();
+      }
     });
   }
 
@@ -132,7 +161,7 @@ export class OrdersComponent implements OnInit {
       case 'PENDING_PAYMENT': return 'PENDIENTE';
       case 'PAID': return 'PAGADO';
       case 'PROCESSING': return 'EN PREPARACIÓN';
-      case 'DELIVERED': return 'ENTREGADO';
+      case 'DELIVERED': return 'ENVIADO/ENTREGADO';
       case 'CANCELLED': return 'CANCELADO';
       default: return status.toUpperCase();
     }
