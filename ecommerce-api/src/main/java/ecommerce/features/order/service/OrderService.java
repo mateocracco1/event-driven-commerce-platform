@@ -17,6 +17,7 @@ import ecommerce.features.payment.repository.PaymentRepository;
 import ecommerce.features.products.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -115,7 +116,37 @@ public class OrderService {
     public OrderResponse updateOrderStatus(Long id, ecommerce.features.order.dto.UpdateOrderStatusRequest request) {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Orden no encontrada con ID: " + id));
-        order.setStatus(request.status());
+
+        OrderStatus target = request.status();
+
+        // PAID se asigna automáticamente al aprobarse el pago (consumidor de RabbitMQ)
+        if (target == OrderStatus.PAID) {
+            throw new IllegalStateException("El estado PAID se asigna automáticamente al aprobarse el pago");
+        }
+
+        if (!order.getStatus().canTransitionTo(target)) {
+            throw new IllegalStateException("Transición inválida: " + order.getStatus() + " -> " + target);
+        }
+
+        order.setStatus(target);
+        Order savedOrder = orderRepository.save(order);
+        return mapToResponse(savedOrder, null);
+    }
+
+    @Transactional
+    public OrderResponse cancelOrder(Long id, Long requesterId, boolean requesterIsAdmin) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Orden no encontrada con ID: " + id));
+
+        if (!requesterIsAdmin && !order.getCustomerId().equals(requesterId)) {
+            throw new AccessDeniedException("No tenés permiso para cancelar esta orden");
+        }
+
+        if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
+            throw new IllegalStateException("Solo se puede cancelar una orden pendiente de pago");
+        }
+
+        order.setStatus(OrderStatus.CANCELLED);
         Order savedOrder = orderRepository.save(order);
         return mapToResponse(savedOrder, null);
     }
