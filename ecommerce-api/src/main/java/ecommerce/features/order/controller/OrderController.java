@@ -72,4 +72,14 @@ public class OrderController {
     ) {
         return ResponseEntity.ok(orderService.updateOrderStatus(id, request));
     }
+
+    @PatchMapping("/{id}/cancel")
+    public ResponseEntity<OrderResponse> cancelOrder(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetailsImpl userDetails
+    ) {
+        boolean isAdmin = userDetails.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        return ResponseEntity.ok(orderService.cancelOrder(id, userDetails.getId(), isAdmin));
+    }
 }

@@ -3,6 +3,7 @@ import com.mercadopago.client.payment.PaymentClient;
 import com.mercadopago.exceptions.MPApiException;
 import com.mercadopago.exceptions.MPException;
 import ecommerce.features.order.domain.Order;
+import ecommerce.features.order.domain.OrderStatus;
 import ecommerce.features.order.repository.OrderRepository;
 import ecommerce.features.payment.domain.Payment;
 import ecommerce.features.payment.domain.PaymentProvider;
@@ -53,12 +54,26 @@ public class PaymentProcessingService {
             throw new RuntimeException("Error consultando Mercado Pago", e);
         }
 
-        if (mpPayment == null || !"approved".equalsIgnoreCase(mpPayment.getStatus())) {
-            log.info("Pago {} ignorado. Estado en MP: {}", paymentId, mpPayment != null ? mpPayment.getStatus() : "null");
+        if (mpPayment == null) {
+            log.info("Pago {} no encontrado en Mercado Pago.", paymentId);
+            return;
+        }
+
+        String status = mpPayment.getStatus();
+        boolean approved = "approved".equalsIgnoreCase(status);
+        boolean rejected = isDefinitivelyRejected(status);
+
+        // Estados intermedios (pending / in_process) se ignoran a la espera de la notificación final
+        if (!approved && !rejected) {
+            log.info("Pago {} ignorado. Estado en MP: {}", paymentId, status);
             return;
         }
 
         // 3. Obtener la orden asociada
+        if (mpPayment.getExternalReference() == null) {
+            log.warn("Pago {} sin externalReference. No se puede asociar a una orden.", paymentId);
+            return;
+        }
         Long orderId = Long.valueOf(mpPayment.getExternalReference());
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Orden no encontrada con ID: " + orderId));
@@ -70,26 +85,39 @@ public class PaymentProcessingService {
                 .currency(mpPayment.getCurrencyId() != null ? mpPayment.getCurrencyId() : "ARS")
                 .provider(PaymentProvider.MERCADO_PAGO)
                 .externalTransactionId(externalId)
-                .status(PaymentStatus.APPROVED)
+                .status(approved ? PaymentStatus.APPROVED : PaymentStatus.REJECTED)
                 .statusDetail(mpPayment.getStatusDetail())
                 .build();
 
         Payment savedPayment = paymentRepository.save(payment);
-        log.info("Pago guardado exitosamente con ID local {} para la orden {}", savedPayment.getId(), order.getId());
 
-        // 5. Publicar evento a RabbitMQ
-        PaymentApprovedEvent event = new PaymentApprovedEvent(
-                savedPayment.getId(),                     // 1. paymentId
-                getOrder(order).getId(),                            // 2. orderId
-                savedPayment.getExternalTransactionId(),  // 3. externalTransactionId
-                savedPayment.getAmount(),                 // 4. amount
-                LocalDateTime.now()                       // 5. timestamp
-        );
-        rabbitTemplate.convertAndSend(paymentExchange, paymentApprovedRoutingKey, event);
-        log.info("PaymentApprovedEvent emitido a RabbitMQ para la orden {}", order.getId());
+        if (approved) {
+            log.info("Pago guardado exitosamente con ID local {} para la orden {}", savedPayment.getId(), order.getId());
+
+            // 5. Publicar evento a RabbitMQ
+            PaymentApprovedEvent event = new PaymentApprovedEvent(
+                    savedPayment.getId(),                     // 1. paymentId
+                    order.getId(),                            // 2. orderId
+                    savedPayment.getExternalTransactionId(),  // 3. externalTransactionId
+                    savedPayment.getAmount(),                 // 4. amount
+                    LocalDateTime.now()                       // 5. timestamp
+            );
+            rabbitTemplate.convertAndSend(paymentExchange, paymentApprovedRoutingKey, event);
+            log.info("PaymentApprovedEvent emitido a RabbitMQ para la orden {}", order.getId());
+        } else {
+            log.info("Pago rechazado {} registrado para la orden {}", savedPayment.getId(), order.getId());
+
+            // 6. Cancelar la orden si aún está pendiente de pago
+            if (order.getStatus() == OrderStatus.PENDING_PAYMENT) {
+                order.setStatus(OrderStatus.CANCELLED);
+                orderRepository.save(order);
+                log.info("Orden {} cancelada por pago rechazado.", order.getId());
+            }
+        }
     }
 
-    private static Order getOrder(Order order) {
-        return order;
+    private boolean isDefinitivelyRejected(String status) {
+        return status != null
+                && ("rejected".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status));
     }
 }
