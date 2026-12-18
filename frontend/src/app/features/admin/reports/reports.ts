@@ -46,7 +46,7 @@ export class ReportsComponent implements OnInit {
 
   year = signal(new Date().getFullYear());
   month = signal(new Date().getMonth() + 1);
-  compareEnabled = signal(true);
+  compareEnabled = signal(false);
 
   years: number[] = [];
 
@@ -153,8 +153,19 @@ export class ReportsComponent implements OnInit {
   variationInfo(metric: KpiMetric): { label: string; cssClass: string; icon: string } {
     const pct = metric.variacionPorcentual;
 
+    // Sin datos en el período actual (nada que comparar)
+    if (metric.estadoComparacion === 'SIN_DATOS') {
+      return { label: 'Sin datos', cssClass: 'variation-neutral', icon: '' };
+    }
+
+    // Período anterior sin datos
     if (metric.estadoComparacion === 'SIN_COMPARATIVO' || pct == null) {
-      return { label: 'S/C', cssClass: 'variation-neutral', icon: '' };
+      const prev = this.previousPeriod();
+      return {
+        label: `Sin datos en ${this.monthName(prev.month)} ${prev.year}`,
+        cssClass: 'variation-neutral',
+        icon: ''
+      };
     }
 
     if (pct > 0) {
@@ -170,6 +181,12 @@ export class ReportsComponent implements OnInit {
 
   monthName(month: number): string {
     return this.months[month - 1]?.label ?? String(month);
+  }
+
+  private previousPeriod(): { month: number; year: number } {
+    const m = this.month();
+    const y = this.year();
+    return m === 1 ? { month: 12, year: y - 1 } : { month: m - 1, year: y };
   }
 
   subtitleText(): string {
@@ -263,19 +280,96 @@ export class ReportsComponent implements OnInit {
     const imgData = canvas.toDataURL('image/png');
     const pdf = new jsPDF('p', 'mm', 'a4');
     const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
 
-    pdf.setFontSize(16);
-    pdf.text('Informe Mensual de Ventas y Rendimiento', pageWidth / 2, 15, { align: 'center' });
+    const margin = 12;
+    const footerH = 14;
 
+    // ── Encabezado ────────────────────────────────────────
+    const logoX = margin;
+    const logoY = 8;
+    const logoW = 34;
+    const logoH = 20;
+    const headerBottomY = logoY + 28;
+
+    // Recuadro reservado para el logo de la empresa
+    pdf.setDrawColor(170, 170, 170);
+    pdf.setLineWidth(0.4);
+    pdf.rect(logoX, logoY, logoW, logoH);
+    pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(10);
-    pdf.setTextColor(90);
-    pdf.text(this.subtitleText(), pageWidth / 2, 22, { align: 'center' });
+    pdf.setTextColor(150, 150, 150);
+    pdf.text('LOGO', logoX + logoW / 2, logoY + logoH / 2, { align: 'center', baseline: 'middle' });
 
-    const margin = 10;
+    // Título y período/fecha a la derecha del logo
+    const textX = logoX + logoW + 8;
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(15);
+    pdf.setTextColor(44, 62, 80); // #2c3e50
+    pdf.text('Informe Mensual de Ventas y Rendimiento', textX, logoY + 9, { align: 'left' });
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(10);
+    pdf.setTextColor(120, 120, 120);
+    pdf.text(this.subtitleText(), textX, logoY + 16, { align: 'left' });
+
+    // Línea divisoria bajo el encabezado
+    pdf.setDrawColor(200, 200, 200);
+    pdf.setLineWidth(0.2);
+    pdf.line(margin, headerBottomY, pageWidth - margin, headerBottomY);
+
+    // ── Cuerpo (imagen) con soporte multi-página ──────────
+    const contentTop = headerBottomY + 6;
+    const contentBottom = pageHeight - footerH;
     const imgWidth = pageWidth - margin * 2;
     const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-    pdf.addImage(imgData, 'PNG', margin, 30, imgWidth, imgHeight);
+    let remainingH = imgHeight;
+    let sliceTopPx = 0;
+    let pageTopY = contentTop;
+
+    const addSlice = (yPx: number, hPx: number, yMm: number, hMm: number) => {
+      const slice = document.createElement('canvas');
+      slice.width = canvas.width;
+      slice.height = Math.ceil(hPx);
+      const ctx = slice.getContext('2d')!;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, slice.width, slice.height);
+      ctx.drawImage(canvas, 0, yPx, canvas.width, slice.height, 0, 0, canvas.width, slice.height);
+      pdf.addImage(slice.toDataURL('image/png'), 'PNG', margin, yMm, imgWidth, hMm);
+    };
+
+    while (remainingH > 0) {
+      const available = contentBottom - pageTopY;
+      const sliceHmm = Math.min(remainingH, available);
+      const slicePx = (sliceHmm / imgHeight) * canvas.height;
+      addSlice(sliceTopPx, slicePx, pageTopY, sliceHmm);
+
+      remainingH -= sliceHmm;
+      sliceTopPx += slicePx;
+
+      if (remainingH > 0) {
+        pdf.addPage();
+        pageTopY = margin;
+      }
+    }
+
+    // ── Pie de página en todas las páginas ────────────────
+    const totalPages = pdf.getNumberOfPages();
+    for (let i = 1; i <= totalPages; i++) {
+      pdf.setPage(i);
+      const footerLineY = pageHeight - footerH;
+      pdf.setDrawColor(200, 200, 200);
+      pdf.setLineWidth(0.2);
+      pdf.line(margin, footerLineY, pageWidth - margin, footerLineY);
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(8);
+      pdf.setTextColor(130, 130, 130);
+      pdf.text('Informe Mensual de Ventas', margin, footerLineY + 6, { align: 'left' });
+      pdf.text(`Página ${i} de ${totalPages}`, pageWidth - margin, footerLineY + 6, { align: 'right' });
+    }
+
     pdf.save(`informe-ventas-${this.year()}-${this.month()}.pdf`);
   }
 }

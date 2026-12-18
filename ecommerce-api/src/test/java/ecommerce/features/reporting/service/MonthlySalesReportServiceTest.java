@@ -204,12 +204,12 @@ class MonthlySalesReportServiceTest {
         }
 
         @Test
-        @DisplayName("calcula -100% con estado NORMAL")
-        void returnsMinus100Percent() {
+        @DisplayName("sin datos en el período actual no calcula -100%")
+        void returnsSinDatos() {
             MonthlySalesReportResponse response = service.generate(YEAR, MONTH);
 
-            assertThat(response.ingresosTotales().estadoComparacion()).isEqualTo(ComparisonState.NORMAL);
-            assertThat(response.ingresosTotales().variacionPorcentual()).isEqualByComparingTo("-100.00");
+            assertThat(response.ingresosTotales().estadoComparacion()).isEqualTo(ComparisonState.SIN_DATOS);
+            assertThat(response.ingresosTotales().variacionPorcentual()).isNull();
         }
     }
 

@@ -94,18 +94,20 @@ describe('ReportsComponent', () => {
     expect(text).toContain('$ 1.240.500,00');
   });
 
-  it('muestra el badge de variación con el toggle activo y lo oculta al desactivarlo', async () => {
+  it('oculta el badge de variación por defecto y lo muestra al activar el toggle', async () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(component.compareEnabled()).toBe(true);
-    expect((fixture.nativeElement as HTMLElement).querySelector('.kpi-variation')).toBeTruthy();
+    // Por defecto el comparativo está desactivado
+    expect(component.compareEnabled()).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.kpi-variation')).toBeNull();
 
-    component.compareEnabled.set(false);
+    // Al activarlo aparece el badge
+    component.compareEnabled.set(true);
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.kpi-variation')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.kpi-variation')).toBeTruthy();
   });
 
   it('cuando sinDatos es true muestra el mensaje y oculta el gráfico', async () => {

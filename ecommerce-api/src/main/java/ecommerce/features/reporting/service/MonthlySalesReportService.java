@@ -90,14 +90,12 @@ public class MonthlySalesReportService {
         BigDecimal variacionPorcentual;
         ComparisonState estado;
 
-        if (previous.compareTo(BigDecimal.ZERO) == 0) {
-            if (actual.compareTo(BigDecimal.ZERO) == 0) {
-                variacionPorcentual = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-                estado = ComparisonState.NORMAL;
-            } else {
-                variacionPorcentual = null;
-                estado = ComparisonState.SIN_COMPARATIVO;
-            }
+        if (actual.compareTo(BigDecimal.ZERO) == 0) {
+            variacionPorcentual = null;
+            estado = ComparisonState.SIN_DATOS;
+        } else if (previous.compareTo(BigDecimal.ZERO) == 0) {
+            variacionPorcentual = null;
+            estado = ComparisonState.SIN_COMPARATIVO;
         } else {
             variacionPorcentual = actual.subtract(previous)
                     .multiply(BigDecimal.valueOf(100))
