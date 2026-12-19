@@ -1,5 +1,6 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { timeout } from 'rxjs';
 import { OrderService } from '../../services/order.service';
 import { Order } from '../../core/models/order.model';
 import { MatCardModule } from '@angular/material/card';
@@ -29,25 +30,35 @@ import { MatButtonModule } from '@angular/material/button';
 export class MyOrdersComponent implements OnInit {
   orderService = inject(OrderService);
   
-  orders: Order[] = [];
-  loading = true;
-  error = '';
+  orders = signal<Order[]>([]);
+  loading = signal(true);
+  error = signal('');
 
   ngOnInit(): void {
     this.loadOrders();
   }
 
   loadOrders() {
-    this.loading = true;
-    this.orderService.getMyOrders().subscribe({
+    this.loading.set(true);
+    this.error.set('');
+    this.orderService.getMyOrders().pipe(
+      timeout({ each: 15000 })
+    ).subscribe({
       next: (data) => {
         // Sort orders by date descending
-        this.orders = data.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-        this.loading = false;
+        this.orders.set(data.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+        this.loading.set(false);
       },
       error: (err) => {
-        this.error = 'No se pudieron cargar las órdenes.';
-        this.loading = false;
+        console.error('Error cargando órdenes:', err);
+        if (err?.name === 'TimeoutError') {
+          this.error.set('El servidor tardó demasiado en responder. Reintentá.');
+        } else if (err?.status === 401) {
+          this.error.set('Tu sesión expiró. Iniciá sesión nuevamente.');
+        } else {
+          this.error.set('No se pudieron cargar las órdenes.');
+        }
+        this.loading.set(false);
       }
     });
   }

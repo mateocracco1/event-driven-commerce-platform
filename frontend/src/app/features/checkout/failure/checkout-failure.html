@@ -9,10 +9,17 @@
       <h1 class="feedback-title">Pago rechazado</h1>
       <p class="feedback-subtitle">{{ errorMessage }}</p>
 
-      @if (paymentId) {
+      @if (orderId) {
         <div class="detail-chip">
+          <mat-icon>receipt_long</mat-icon>
+          <span>Orden #{{ orderId }}</span>
+        </div>
+      }
+
+      @if (paymentId) {
+        <div class="detail-chip secondary">
           <mat-icon>confirmation_number</mat-icon>
-          <span>Referencia #{{ paymentId }}</span>
+          <span>Pago MP #{{ paymentId }}</span>
         </div>
       }
 

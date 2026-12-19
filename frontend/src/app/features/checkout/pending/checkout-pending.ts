@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { CommonModule } from '@angular/common';
 import { CartService } from '../../../services/cart.service';
+import { resolveCheckoutRoute } from '../checkout-result.util';
 
 @Component({
   selector: 'app-checkout-pending',
@@ -30,9 +31,16 @@ export class CheckoutPendingComponent implements OnInit {
   ];
 
   ngOnInit(): void {
-    this.paymentId = this.route.snapshot.queryParamMap.get('payment_id');
-    this.orderId = this.route.snapshot.queryParamMap.get('order_id')
-      ?? this.route.snapshot.queryParamMap.get('merchant_order_id');
+    const qp = this.route.snapshot.queryParamMap;
+    this.paymentId = qp.get('payment_id');
+    this.orderId = qp.get('external_reference') ?? qp.get('merchant_order_id');
+
+    // Redirigir si el status no corresponde a esta pantalla, preservando query params.
+    const target = resolveCheckoutRoute(qp.get('status'));
+    if (target && target !== '/checkout/pending') {
+      this.router.navigate([target], { queryParamsHandling: 'preserve' });
+      return;
+    }
 
     // ✅ Vaciamos el carrito: el pago está en proceso, no debe reintentarse
     this.cartService.clearCart();

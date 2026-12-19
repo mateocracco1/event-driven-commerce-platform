@@ -45,6 +45,12 @@
   font-weight: 500;
 }
 
+// Asterisco de campo obligatorio
+.required {
+  color: #e74c3c;
+  margin-left: 2px;
+}
+
 .form-actions {
   display: flex;
   justify-content: flex-end;

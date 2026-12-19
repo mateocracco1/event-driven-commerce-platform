@@ -70,6 +70,12 @@
   margin-top: 4px;
 }
 
+// Asterisco de campo obligatorio
+.required {
+  color: #e74c3c;
+  margin-left: 2px;
+}
+
 // Botones del formulario
 .form-actions {
   display: flex;

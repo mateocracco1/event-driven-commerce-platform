@@ -4,6 +4,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { CommonModule } from '@angular/common';
+import { CartService } from '../../../services/cart.service';
+import { resolveCheckoutRoute } from '../checkout-result.util';
 
 @Component({
   selector: 'app-checkout-failure',
@@ -15,15 +17,26 @@ import { CommonModule } from '@angular/common';
 export class CheckoutFailureComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private cartService = inject(CartService);
 
   paymentId: string | null = null;
+  orderId: string | null = null;
   errorMessage: string = 'Ocurrió un problema al procesar tu pago.';
 
   ngOnInit(): void {
-    this.paymentId = this.route.snapshot.queryParamMap.get('payment_id');
+    const qp = this.route.snapshot.queryParamMap;
+    this.paymentId = qp.get('payment_id');
+    this.orderId = qp.get('external_reference') ?? qp.get('merchant_order_id');
+
+    // Redirigir si el status no corresponde a esta pantalla, preservando query params.
+    const target = resolveCheckoutRoute(qp.get('status'));
+    if (target && target !== '/checkout/failure') {
+      this.router.navigate([target], { queryParamsHandling: 'preserve' });
+      return;
+    }
 
     // Mercado Pago puede devolver un código de error
-    const statusDetail = this.route.snapshot.queryParamMap.get('status_detail');
+    const statusDetail = qp.get('status_detail');
     if (statusDetail) {
       this.errorMessage = this.resolveErrorMessage(statusDetail);
     }
@@ -44,8 +57,9 @@ export class CheckoutFailureComponent implements OnInit {
   }
 
   retryCheckout(): void {
-    // Vuelve al carrito para que el usuario reintente
-    this.router.navigate(['/cart']);
+    // Vuelve al catálogo y abre el drawer del carrito para que el usuario reintente
+    this.router.navigate(['/home']);
+    this.cartService.open();
   }
 
   goToHome(): void {

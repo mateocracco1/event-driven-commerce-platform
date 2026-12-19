@@ -4,18 +4,18 @@
     <p>Revisa el historial y estado de tus compras.</p>
   </div>
 
-  @if (loading) {
+  @if (loading()) {
     <div class="loading-state">
       <mat-spinner diameter="40"></mat-spinner>
       <p>Cargando tus órdenes...</p>
     </div>
-  } @else if (error) {
+  } @else if (error()) {
     <div class="error-state">
       <mat-icon color="warn">error</mat-icon>
-      <p>{{ error }}</p>
+      <p>{{ error() }}</p>
       <button mat-button (click)="loadOrders()">Reintentar</button>
     </div>
-  } @else if (orders.length === 0) {
+  } @else if (orders().length === 0) {
     <div class="empty-state">
       <mat-icon>receipt_long</mat-icon>
       <h2>No tienes órdenes aún</h2>
@@ -23,7 +23,7 @@
     </div>
   } @else {
     <div class="orders-list">
-      @for (order of orders; track order.id) {
+      @for (order of orders(); track order.id) {
         <mat-card class="order-card" appearance="outlined">
           <mat-card-header>
             <div mat-card-avatar class="order-icon">

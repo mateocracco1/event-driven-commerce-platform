@@ -21,7 +21,9 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -40,9 +42,28 @@ public class OrderService {
     private final PaymentRepository paymentRepository;
 
     private final MercadoPagoPreferenceService mercadoPagoPreferenceService;
+    private final PlatformTransactionManager transactionManager;
 
-    @Transactional
     public OrderResponse checkout(Long customerId, CheckoutRequest request) {
+        // 1. Crear y persistir la orden en una transacción corta (libera la conexión de BD).
+        //    Así no se retiene ninguna conexión durante la llamada externa a Mercado Pago.
+        Order savedOrder = new TransactionTemplate(transactionManager)
+                .execute(status -> createAndSaveOrder(customerId, request));
+
+        // 2. Llamada externa a Mercado Pago FUERA de transacción (no retiene conexión de BD).
+        String paymentUrl = mercadoPagoPreferenceService.createPaymentPreference(savedOrder);
+
+        // 3. Re-cargar y mapear en una transacción de solo lectura (lazy-load de customer/items).
+        TransactionTemplate readOnlyTx = new TransactionTemplate(transactionManager);
+        readOnlyTx.setReadOnly(true);
+        return readOnlyTx.execute(status -> {
+            Order fresh = orderRepository.findById(savedOrder.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Orden no encontrada con ID: " + savedOrder.getId()));
+            return orderMapper.toResponse(fresh, paymentUrl, resolvePaymentStatus(fresh));
+        });
+    }
+
+    private Order createAndSaveOrder(Long customerId, CheckoutRequest request) {
         Order order = Order.builder()
                 .orderNumber(generateOrderNumber())
                 .status(OrderStatus.PENDING_PAYMENT)
@@ -82,13 +103,13 @@ public class OrderService {
 
         order.setTotalAmount(total);
 
-        // 5. Persistir (CascadeType.ALL guarda los items automáticamente)
+        // Persistir (CascadeType.ALL guarda los items automáticamente).
+        // Inicializamos la colección lazy antes de salir de la transacción para poder
+        // usarla fuera (en la llamada a Mercado Pago) sin sesión abierta.
         Order savedOrder = orderRepository.save(order);
-
-        // 6. Generar la Preference en Mercado Pago con el order.id generado
-        String paymentUrl = mercadoPagoPreferenceService.createPaymentPreference(savedOrder);
-
-        return orderMapper.toResponse(savedOrder, paymentUrl, resolvePaymentStatus(savedOrder));    }
+        savedOrder.getItems().size();
+        return savedOrder;
+    }
 
     @Transactional(readOnly = true)
     public OrderResponse getOrderById(Long id) {

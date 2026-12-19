@@ -4,3 +4,11 @@ testv1@test 	      : 123456
 
 
 https://localhost:4200/
+
+
+
+modulo pagos volver  aitner pago - ver odrdes null refernecia que es referencia. 
+
+asterricos obligarios en formu de crud de cateforia y prodcuto.
+
+
