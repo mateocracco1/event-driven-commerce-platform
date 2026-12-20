@@ -7,8 +7,8 @@ https://localhost:4200/
 
 
 
-modulo pagos volver  aitner pago - ver odrdes null refernecia que es referencia. 
+Necesito un script SQL de seed (solo lectura del esquema, no modifiques código ni la DB automáticamente) para poblar `ppdb` con datos realistas para la defensa de mañana.
 
-asterricos obligarios en formu de crud de cateforia y prodcuto.
-
-
+Revisá las entidades/migraciones de `orders`, `order_items` y `payments` para respetar los nombres exactos de columnas, ENUMs y claves foráneas. Generá un archivo o bloque SQL con:
+1. UPDATEs de ejemplo para pasar órdenes existentes a `PAID` / `PROCESSING` / `DELIVERED` / `CANCELLED` junto con sus registros en `payments` en `APPROVED` / `REJECTED`.
+2. Ajuste de fechas (`created_at` / fecha de pago) repartidas en varios días de diciembre 2026 y algunas en noviembre 2026 para que el Informe Mensual de Ventas (4 KPIs, gráfico diario y comparativo vs. mes anterior) muestre datos variados.
