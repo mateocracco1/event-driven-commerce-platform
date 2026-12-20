@@ -4,6 +4,7 @@ import ecommerce.features.users.dto.PasswordUpdateDto;
 import ecommerce.features.users.dto.UserDto;
 import ecommerce.features.users.dto.UserUpdateDto;
 import ecommerce.features.users.service.UserService;
+import ecommerce.security.UserDetailsImpl;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -58,8 +59,9 @@ public class UserController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
-        userService.deleteUserById(id);
+    public ResponseEntity<Void> deleteUser(@PathVariable Long id, Authentication authentication) {
+        Long requesterId = ((UserDetailsImpl) authentication.getPrincipal()).getId();
+        userService.deleteUserById(id, requesterId);
         return ResponseEntity.noContent().build();
     }
 

@@ -58,7 +58,10 @@ public class UserService {
 
 
     @Transactional
-    public void deleteUserById(Long userId) {
+    public void deleteUserById(Long userId, Long requesterId) {
+        if (userId.equals(requesterId)) {
+            throw new BusinessException("You cannot delete your own account.");
+        }
         User user = findUserOrThrow(userId);
         user.setEnabled(false);
         userRepository.save(user);

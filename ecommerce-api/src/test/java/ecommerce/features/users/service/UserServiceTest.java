@@ -132,7 +132,7 @@ class UserServiceTest {
             when(userRepository.save(any(User.class))).thenReturn(user);
 
             // When
-            userService.deleteUserById(1L);
+            userService.deleteUserById(1L, 2L);
 
             // Then
             assertThat(user.isEnabled()).isFalse();
@@ -146,8 +146,18 @@ class UserServiceTest {
             when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
             // When / Then
-            assertThatThrownBy(() -> userService.deleteUserById(99L))
+            assertThatThrownBy(() -> userService.deleteUserById(99L, 2L))
                     .isInstanceOf(ResourceNotFoundException.class);
+            verify(userRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("throws BusinessException when requester tries to delete their own account")
+        void givenSameRequesterId_whenDelete_thenThrowsBusinessException() {
+            // When / Then
+            assertThatThrownBy(() -> userService.deleteUserById(1L, 1L))
+                    .isInstanceOf(BusinessException.class)
+                    .hasMessageContaining("own account");
             verify(userRepository, never()).save(any());
         }
     }

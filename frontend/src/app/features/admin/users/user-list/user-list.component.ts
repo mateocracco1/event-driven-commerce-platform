@@ -26,18 +26,15 @@ loadUsers() {
   this.adminService.getAllUsers().subscribe(data => this.users.set(data));
 }
 
-deleteUser(id: number) {
-  this.adminService.deleteUser(id).subscribe(() => {
+deleteUser(user: any) {
+  if (!confirm(`¿Confirmás eliminar a ${user.name} ${user.lastName} (${user.email})? Esta acción no se puede deshacer.`)) {
+    return;
+  }
+  this.adminService.deleteUser(user.id).subscribe(() => {
     // Actualizamos el signal filtrando el valor viejo
-    this.users.update(prev => prev.filter(u => u.id != id));  // usamos el prev para trear lo mismo de delete para evitar ir al back
+    this.users.update(prev => prev.filter(u => u.id != user.id));  // usamos el prev para traer lo mismo de delete para evitar ir al back
   });
 }
 
-  
-editUser(_t14: any) {
-throw new Error('Method not implemented.');
-}
-
 
 }
-

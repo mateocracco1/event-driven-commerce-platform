@@ -1,7 +1,6 @@
 
 <div class="user-list-header">
   <h2>Gestión de Usuarios</h2>
-  <button class="btn-add">Nuevo Usuario</button>
 </div>
 
 <div class="table-container">
@@ -27,12 +26,8 @@
             </span>
           </td>
           <td class="actions">
-            <!-- Botón de Modificar -->
-            <button class="btn-edit" (click)="editUser(user)">
-              <mat-icon>edit</mat-icon>
-            </button>
             <!-- Botón de Eliminar -->
-            <button class="btn-delete" (click)="deleteUser(user.id)">
+            <button class="btn-delete" (click)="deleteUser(user)">
               <mat-icon>delete</mat-icon>
             </button>
           </td>
