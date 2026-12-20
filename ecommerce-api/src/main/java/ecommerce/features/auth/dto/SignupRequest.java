@@ -27,7 +27,7 @@ public class SignupRequest {
     private String email;
 
     @NotBlank(message = "La contraseña es obligatoria")
-    @Size(min = 6, max = 40, message = "La contraseña debe tener entre 6 y 40 caracteres")
+    @Size(min = 8, max = 40, message = "La contraseña debe tener entre 8 y 40 caracteres")
     private String password;
 
 }

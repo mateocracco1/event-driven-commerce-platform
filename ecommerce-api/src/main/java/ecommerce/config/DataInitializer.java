@@ -96,7 +96,7 @@ public class DataInitializer implements CommandLineRunner {
             user.setName(name);
             user.setLastName(lastName);
             user.setEmail(email);
-            user.setPassword(passwordEncoder.encode("user123"));
+            user.setPassword(passwordEncoder.encode("user1234"));
             user.setEnabled(true);
             user.setRoles(Set.of(role));
             userRepository.save(user);

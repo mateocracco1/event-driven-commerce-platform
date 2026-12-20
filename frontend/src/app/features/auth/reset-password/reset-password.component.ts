@@ -35,7 +35,7 @@ export class ResetPasswordComponent {
 
 
  resetForm = this.fb.group({
-    newPassword: ['', [Validators.required, Validators.minLength(6)]],
+    newPassword: ['', [Validators.required, Validators.minLength(8)]],
     confirmPassword: ['', [Validators.required]]
   }, {
     // Validación personalizada: comparamos los dos campos

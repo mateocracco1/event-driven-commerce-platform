@@ -29,10 +29,11 @@ export class LoginComponent {
   private authService = inject(AuthService); 
   private router = inject(Router);
 
+  hide = true;
   
   loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(6)]]
+      password: ['', [Validators.required, Validators.minLength(8)]]
     });
 
 

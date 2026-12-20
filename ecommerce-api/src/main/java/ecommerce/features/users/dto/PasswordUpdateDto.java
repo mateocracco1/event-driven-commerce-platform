@@ -10,6 +10,6 @@ public class PasswordUpdateDto {
     @NotBlank
     private String currentPassword;
     @NotBlank
-    @Size(min = 6)
+    @Size(min = 8)
     private String newPassword;
 }

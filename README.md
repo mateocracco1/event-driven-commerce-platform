@@ -525,7 +525,7 @@ cd ecommerce-api
 > Al iniciar, el `DataInitializer` crea automáticamente:
 > - Roles: `ROLE_ADMIN`, `ROLE_USER`
 > - Admin: `admin@ecommerce.com` / `admin123`
-> - Usuarios de prueba: `mateo@test.com`, `pepe@test.com`, `jose@test.com` / `user123`
+> - Usuarios de prueba: `mateo@test.com`, `pepe@test.com`, `jose@test.com` / `user1234`
 > - Categoría "Hardware" con productos de ejemplo
 
 ### Paso 5 — Levantar el Frontend

@@ -20,10 +20,8 @@ export class ProfileDrawerComponent implements OnInit {
   passwordForm!: FormGroup;   // para el reset 
   isEditing: boolean = false; 
   isChangingPassword: boolean = false;
-  // para mostrar  las 3 contas...
-  showCurrent: boolean = false;
-  showNew: boolean = false; 
-  showConfirm: boolean = false;
+  // mostrar/ocultar las 3 contraseñas de forma coordinada
+  showPasswords: boolean = false;
 
 
 
@@ -105,11 +103,9 @@ constructor() {
     }
   }
 
-  // para las 3 contraseñas y vista de contraseñas
-  togglePasswordVisibility(field: string) {
-  if (field === 'current') this.showCurrent = !this.showCurrent;
-  if (field === 'new') this.showNew = !this.showNew;
-  if (field === 'confirm') this.showConfirm = !this.showConfirm;
+  // muestra u oculta las 3 contraseñas a la vez (ojitos coordinados)
+  togglePasswordVisibility() {
+    this.showPasswords = !this.showPasswords;
   }
 
   saveProfile() {
@@ -147,9 +143,7 @@ constructor() {
       this.passwordForm.reset(); // Limpia los inputs
     }
     // Volvemos a ocultar las contraseñas (reseteamos los ojitos)
-    this.showCurrent = false;
-    this.showNew = false;
-    this.showConfirm = false;
+    this.showPasswords = false;
   }
   
 

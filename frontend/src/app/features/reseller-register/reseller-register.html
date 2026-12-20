@@ -71,6 +71,14 @@
             <button mat-icon-button matSuffix (click)="hide = !hide" type="button">
               <mat-icon>{{hide ? 'visibility_off' : 'visibility'}}</mat-icon>
             </button>
+            @if (resellerForm.get('password')?.invalid && resellerForm.get('password')?.touched) {
+              @if (resellerForm.get('password')?.hasError('required')) {
+                <mat-error>La contraseña es obligatoria</mat-error>
+              }
+              @if (resellerForm.get('password')?.hasError('minlength')) {
+                <mat-error>Debe tener al menos 8 caracteres</mat-error>
+              }
+            }
           </mat-form-field>
 
           <button mat-flat-button color="primary" type="submit" 
