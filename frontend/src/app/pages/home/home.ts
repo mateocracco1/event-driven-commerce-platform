@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -45,6 +45,11 @@ export class HomeComponent implements OnInit {
   loading = signal(true);
   error = signal(false);
 
+  // Descripción expandible
+  overflowIds = signal<Set<number>>(new Set());
+  private expandedIds = new Set<number>();
+  private elementRef = inject(ElementRef);
+
   // Filtros
   searchQuery = '';
   selectedCategory: number | undefined = undefined;
@@ -74,6 +79,8 @@ export class HomeComponent implements OnInit {
           if (p.id && !this.quantities[p.id]) this.quantities[p.id] = 1;
         });
         this.loading.set(false);
+        this.expandedIds.clear();
+        setTimeout(() => this.checkOverflow(), 0);
       },
       error: () => {
         this.error.set(true);
@@ -101,6 +108,36 @@ export class HomeComponent implements OnInit {
   decreaseQty(productId: number): void {
     const current = this.getQty(productId);
     if (current > 1) this.quantities[productId] = current - 1;
+  }
+
+  // Descripción expandible
+  isExpanded(productId: number): boolean {
+    return this.expandedIds.has(productId);
+  }
+
+  toggleDescription(productId: number): void {
+    if (this.expandedIds.has(productId)) {
+      this.expandedIds.delete(productId);
+    } else {
+      this.expandedIds.add(productId);
+    }
+  }
+
+  private checkOverflow(): void {
+    const els: NodeListOf<HTMLElement> =
+      this.elementRef.nativeElement.querySelectorAll('.product-description');
+    const ids = new Set<number>();
+    els.forEach(el => {
+      if (!el.classList.contains('expanded') && el.scrollHeight > el.clientHeight + 1) {
+        ids.add(Number(el.dataset['pid']));
+      }
+    });
+    this.overflowIds.set(ids);
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.checkOverflow();
   }
 
   // Agregar al carrito

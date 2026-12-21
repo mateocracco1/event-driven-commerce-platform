@@ -102,7 +102,21 @@
             <!-- Nombre -->
             <h2 class="product-name">{{ product.name }}</h2>
             <!-- Descripción -->
-            <p class="product-description">{{ product.description }}</p>
+            @if (product.description) {
+              <div class="description-block">
+                <p
+                  class="product-description"
+                  [class.expanded]="isExpanded(product.id!)"
+                  [attr.data-pid]="product.id!"
+                >{{ product.description }}</p>
+                @if (overflowIds().has(product.id!)) {
+                  <button class="btn-more" (click)="toggleDescription(product.id!)">
+                    {{ isExpanded(product.id!) ? 'Ver menos' : 'Ver más' }}
+                    <mat-icon>{{ isExpanded(product.id!) ? 'expand_less' : 'expand_more' }}</mat-icon>
+                  </button>
+                }
+              </div>
+            }
             <!-- Precio -->
             <p class="product-price">$ {{ product.price | number:'1.2-2' }}</p>
           </mat-card-content>
